@@ -5,4 +5,4 @@
  */
 window.SV_CONFIG = {
   GAS_URL: 'https://script.google.com/macros/s/AKfycbwSMwcZfw2bXIyyaBGw2SuR7oE09XmhSj9xy3TxZ_Qk3Mv9vEQRMv8aHVR6hJk_ivw/exec'
-};};
+};
