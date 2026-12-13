@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="id" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1E5EFF">
+  <title>SI-SUPERVISI SD Sepatan Timur</title>
+  <meta name="description" content="Sistem Informasi Supervisi Akademik & Pemantauan Mutu Guru SD Kecamatan Sepatan Timur">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="SI-SUPERVISI">
+  <!-- Terapkan tema sebelum render agar tidak berkedip -->
+  <script>
+    try { var svTema = localStorage.getItem('sv_tema'); if (svTema === '"dark"' || svTema === 'dark' || (!svTema && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.setAttribute('data-bs-theme', 'dark'); } catch (e) {}
+    /* Penjaga diagnosis: bila ada error JS/aset gagal dimuat, pesan tampil di layar (bukan spinner abadi) */
+    window.__svErr = [];
+    window.__svTampilErr = function () {
+      var s = document.getElementById('splash');
+      if (!s || !window.__svErr.length) return;
+      var d = document.getElementById('splashErr');
+      if (!d) { d = document.createElement('pre'); d.id = 'splashErr'; d.style.cssText = 'max-width:92vw;white-space:pre-wrap;font-size:12px;color:#B91C1C;background:#FDE8EC;border-radius:10px;padding:12px;margin:8px 16px 0'; s.appendChild(d); }
+      d.textContent = 'Aplikasi gagal dimuat. Kirim tangkapan layar ini ke pengembang:\n\n' + window.__svErr.join('\n');
+    };
+    /* Pelacak SyntaxError: cari baris persis yang rusak di skrip inline (kompilasi prefiks, pencarian biner) */
+    window.__svLacak = function () {
+      var hasil = [];
+      Array.prototype.forEach.call(document.scripts, function (sc) {
+        if (sc.src || sc.textContent.length < 5000) return;
+        var baris = sc.textContent.split('\n');
+        var pesan0 = '';
+        try { new Function(sc.textContent); return; } catch (er0) { pesan0 = er0.message; hasil.push('Pesan: ' + pesan0); }
+        var rusak = function (n) { try { new Function(baris.slice(0, n).join('\n')); return false; } catch (er) { return er.message === pesan0; } };
+        var lo = 1, hi = baris.length;
+        if (!rusak(hi)) { hasil.push('(lokasi tidak dapat dipastikan)'); return; }
+        while (lo < hi) { var mid = (lo + hi) >> 1; if (rusak(mid)) hi = mid; else lo = mid + 1; }
+        var teks = baris[lo - 1] || '';
+        var aneh = teks.split('').filter(function (c) { return c.charCodeAt(0) > 126 || c.charCodeAt(0) < 32; }).map(function (c) { return 'U+' + c.charCodeAt(0).toString(16).toUpperCase(); });
+        hasil.push('Skrip baris ' + lo + ' (perkiraan):');
+        hasil.push(teks.slice(0, 300));
+        if (aneh.length) hasil.push('Karakter khusus di baris itu: ' + aneh.slice(0, 12).join(' '));
+        hasil.push('Panjang baris: ' + teks.length + ' karakter');
+      });
+      return hasil.join('\n');
+    };
+    window.addEventListener('error', function (e) {
+      var t = e.target;
+      if (t && t !== window && (t.src || t.href)) window.__svErr.push('Gagal memuat: ' + (t.src || t.href));
+      else {
+        window.__svErr.push((e.message || 'Error') + (e.lineno ? ' (baris ' + e.lineno + ':' + e.colno + ')' : ''));
+        if (/SyntaxError/.test(e.message || '')) setTimeout(function () { try { window.__svErr.push(window.__svLacak()); } catch (x) { } window.__svTampilErr(); }, 0);
+      }
+      window.__svTampilErr();
+    }, true);
+    window.addEventListener('unhandledrejection', function (e) { window.__svErr.push('Promise: ' + ((e.reason && e.reason.message) || e.reason)); window.__svTampilErr(); });
+    setTimeout(function () { if (document.getElementById('splash')) { window.__svErr.push('Aplikasi belum siap setelah 15 detik (periksa koneksi internet / isi URL backend di js/config.js).'); window.__svTampilErr(); } }, 15000);
+  </script>
+  <!-- Backend Apps Script: buka koneksi lebih awal (hemat ±100–300 ms pada panggilan pertama) -->
+  <link rel="preconnect" href="https://script.google.com">
+  <link rel="preconnect" href="https://script.googleusercontent.com">
+  <link rel="preload" href="./fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./vendor/bootstrap.min.css?v=2.0.0">
+  <link rel="stylesheet" href="./css/font.css?v=2.0.0">
+  <link rel="stylesheet" href="./css/ikon.css?v=2.0.0">
+  <link rel="stylesheet" href="./css/style.css?v=2.0.0">
+</head>
+<body>
+  <div id="topProg" class="top-progress"></div>
+
+  <!-- ================= SPLASH ================= -->
+  <div id="splash">
+    <div class="brand-logo"><i class="ti ti-school"></i></div>
+    <div class="font-head fw-600">SI-SUPERVISI</div>
+    <div class="spinner-border text-primary" role="status" style="width:22px;height:22px;border-width:2px"><span class="visually-hidden">Memuat…</span></div>
+  </div>
+
+  <!-- ================= LOGIN ================= -->
+  <section id="view-login" aria-label="Halaman masuk">
+    <div class="login-hero">
+      <div class="d-flex align-items-center gap-2">
+        <div class="brand-logo"><i class="ti ti-school"></i></div>
+        <div><div class="font-head fw-600" style="font-size:18px">SI-SUPERVISI</div><div style="font-size:13px;opacity:.75">SD Sepatan Timur</div></div>
+      </div>
+      <div class="login-ilus">
+        <svg viewBox="0 0 600 300" width="100%" role="img" aria-label="Ilustrasi supervisi kelas">
+          <rect x="0" y="0" width="600" height="300" rx="14" fill="#DCE8FF"/>
+          <rect x="0" y="230" width="600" height="70" fill="#C9D9FB"/>
+          <rect x="190" y="40" width="250" height="140" rx="8" fill="#fff" stroke="#1746C9" stroke-width="6"/>
+          <text x="315" y="72" text-anchor="middle" font-family="Poppins" font-size="16" font-weight="700" fill="#1746C9">Supervisi Akademik</text>
+          <rect x="215" y="88" width="120" height="8" rx="4" fill="#9DB7F5"/><rect x="215" y="106" width="180" height="8" rx="4" fill="#C5D5FA"/>
+          <polygon points="230,160 250,128 270,160" fill="#16A34A" opacity=".85"/><circle cx="310" cy="145" r="16" fill="#F59E0B" opacity=".85"/><rect x="345" y="130" width="30" height="30" fill="#E11D48" opacity=".8"/>
+          <rect x="60" y="60" width="80" height="54" rx="4" fill="#fff"/><rect x="60" y="60" width="80" height="27" fill="#E11D48"/>
+          <g fill="#1E293B"><rect x="70" y="250" width="70" height="10" rx="3"/><rect x="160" y="250" width="70" height="10" rx="3"/><rect x="250" y="250" width="70" height="10" rx="3"/></g>
+          <g><circle cx="105" cy="222" r="14" fill="#7A4A2A"/><rect x="92" y="236" width="26" height="16" rx="6" fill="#fff"/>
+          <circle cx="195" cy="222" r="14" fill="#3B2416"/><rect x="182" y="236" width="26" height="16" rx="6" fill="#fff"/>
+          <circle cx="285" cy="222" r="14" fill="#5A3A22"/><rect x="272" y="236" width="26" height="16" rx="6" fill="#fff"/></g>
+          <g><circle cx="500" cy="120" r="22" fill="#1E3A8A"/><rect x="474" y="142" width="52" height="96" rx="18" fill="#2F55D4"/><rect x="452" y="160" width="40" height="52" rx="4" fill="#fff" stroke="#1746C9" stroke-width="3"/>
+          <path d="M460 176h24M460 188h24M460 200h16" stroke="#9DB7F5" stroke-width="3"/><path d="M462 176l4 4 6-8" stroke="#16A34A" stroke-width="3" fill="none"/></g>
+          <g><rect x="540" y="200" width="22" height="34" rx="4" fill="#B45309"/><circle cx="551" cy="190" r="18" fill="#16A34A"/></g>
+        </svg>
+      </div>
+      <h2>Supervisi Akademik Berbasis Data</h2>
+      <p>Platform terpadu bagi Pengawas Sekolah, Kepala Sekolah, dan Guru SD di Kecamatan Sepatan Timur untuk memantau dan meningkatkan mutu pembelajaran secara objektif.</p>
+      <ul class="fitur">
+        <li><i class="ti ti-circle-check" style="font-size:22px;color:#8FB1FF"></i> Skor otomatis rubrik 1–4</li>
+        <li><i class="ti ti-circle-check" style="font-size:22px;color:#8FB1FF"></i> Arsip bukti rapi di Google Drive</li>
+        <li><i class="ti ti-circle-check" style="font-size:22px;color:#8FB1FF"></i> Berita acara PDF sekali klik</li>
+      </ul>
+      <div class="mt-auto pt-4 d-flex justify-content-between" style="font-size:13px;color:#93A4C8;border-top:1px solid rgba(255,255,255,.1)">
+        <span>© <span class="thn"></span> SI-SUPERVISI SD Sepatan Timur</span><span>Korwil Kecamatan Sepatan Timur</span>
+      </div>
+    </div>
+
+    <div class="login-panel">
+      <form id="frmLogin" class="login-card" novalidate autocomplete="on">
+        <div class="d-flex align-items-center gap-2 mb-4">
+          <div class="brand-logo" style="background:var(--sv-grad);width:52px;height:52px;font-size:28px"><i class="ti ti-school"></i></div>
+          <span class="badge-resmi">Portal Resmi</span>
+        </div>
+        <h1 class="font-head" style="font-size:26px">Masuk ke SI-SUPERVISI</h1>
+        <p class="text-muted mb-4">Gunakan akun yang diberikan Admin Kecamatan.</p>
+        <div class="alert alert-warning d-none py-2 fs-sm" id="cfgWarn" role="alert"><b>Backend belum terhubung.</b> Isi <code>GAS_URL</code> di berkas <code>js/config.js</code> dengan URL Web App Apps Script (berakhiran <code>/exec</code>), lalu unggah ulang ke GitHub.</div>
+        <div class="alert alert-danger d-none py-2 fs-sm" id="lgErr" role="alert"></div>
+        <div class="mb-3">
+          <label class="form-label" for="lgUser">Username</label>
+          <div class="input-icon"><i class="ti ti-user"></i>
+            <input class="form-control" id="lgUser" name="username" autocomplete="username" placeholder="Username, NIP, atau NPSN" required autocapitalize="none" spellcheck="false">
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="lgPass">Kata Sandi</label>
+          <div class="input-icon"><i class="ti ti-lock"></i>
+            <input class="form-control" id="lgPass" name="password" type="password" autocomplete="current-password" placeholder="Masukkan kata sandi" required style="padding-right:48px">
+            <button type="button" class="btn-eye" id="btnEye" aria-label="Tampilkan sandi"><i class="ti ti-eye"></i></button>
+          </div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <div class="form-check"><input class="form-check-input" type="checkbox" id="lgIngat" checked><label class="form-check-label" for="lgIngat">Ingat saya (8 jam)</label></div>
+          <a href="javascript:void(0)" class="fs-sm fw-600" data-act="lupa">Lupa kata sandi?</a>
+        </div>
+        <button class="btn btn-primary btn-lg w-100" id="btnLogin" type="submit">Masuk <i class="ti ti-arrow-right"></i></button>
+        <hr class="my-4">
+        <p class="text-center text-muted fs-sm mb-2">Butuh bantuan akses akun? Hubungi Admin Kecamatan Sepatan Timur.</p>
+        <div class="d-flex justify-content-center gap-2 flex-wrap"><button type="button" class="btn btn-sm btn-light-soft" data-act="tema"><i class="ti ti-moon"></i> Ganti tema</button><button type="button" class="btn btn-sm btn-light-soft pwa-pasang d-none" data-act="pasangApp"><i class="ti ti-device-mobile-down"></i> Pasang di HP</button></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ================= APLIKASI ================= -->
+  <div id="view-app">
+    <aside class="sidebar" id="sidebar" aria-label="Navigasi utama">
+      <div class="sidebar-brand">
+        <div class="brand-logo"><i class="ti ti-school"></i></div>
+        <div><div class="nm">SI-SUPERVISI</div><div class="sb">SD Sepatan Timur</div></div>
+      </div>
+      <ul class="side-nav" id="sideNav"></ul>
+      <div class="sidebar-foot">
+        <ul class="side-nav">
+          <li><a href="javascript:void(0)" data-act="tema"><i class="ti ti-moon" id="icTema"></i> <span id="txTema">Mode Gelap</span></a></li>
+          <li><a href="javascript:void(0)" data-act="keluar"><i class="ti ti-logout"></i> Keluar</a></li>
+        </ul>
+      </div>
+    </aside>
+    <div class="sidebar-backdrop" id="sideBackdrop"></div>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="btn btn-icon btn-light-soft" id="btnMenu" aria-label="Buka/tutup menu"><i class="ti ti-menu-2" style="font-size:20px"></i></button>
+        <h1 id="pageTitle" class="truncate">Dashboard</h1>
+        <div class="flex-grow-1"></div>
+        <div class="search">
+          <i class="ti ti-search"></i>
+          <input class="form-control" id="gSearch" placeholder="Cari guru, sekolah, jadwal…" autocomplete="off" aria-label="Pencarian global">
+          <div class="search-pop" id="searchPop"></div>
+        </div>
+        <span class="sync-chip ok d-none" id="netChip" title="Status sinkronisasi"><i class="ti ti-cloud-check"></i><span>Tersinkron</span></span>
+        <div class="dropdown">
+          <button class="btn btn-icon btn-light-soft notif-btn" data-bs-toggle="dropdown" aria-label="Notifikasi" data-bs-auto-close="outside">
+            <i class="ti ti-bell" style="font-size:20px"></i><span class="dot d-none" id="notifDot">0</span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end notif-menu" id="notifList"></div>
+        </div>
+        <div class="dropdown">
+          <button class="user-chip" data-bs-toggle="dropdown" aria-label="Menu akun">
+            <span class="avatar sm" id="userAvatar">?</span>
+            <span class="text-start d-none d-md-block lh-sm"><span class="d-block fw-600 fs-sm truncate" id="userName" style="max-width:170px">-</span><span class="d-block text-muted fs-xs" id="userRole">-</span></span>
+            <i class="ti ti-chevron-down text-muted d-none d-md-inline"></i>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="javascript:void(0)" data-nav="profil"><i class="ti ti-user-circle me-2"></i>Profil & Sandi</a></li>
+            <li><a class="dropdown-item" href="javascript:void(0)" data-act="tema"><i class="ti ti-moon me-2"></i>Ganti Tema</a></li>
+            <li><a class="dropdown-item" href="javascript:void(0)" data-act="muatUlang"><i class="ti ti-refresh me-2"></i>Muat Ulang Data</a></li>
+            <li class="pwa-pasang d-none"><a class="dropdown-item" href="javascript:void(0)" data-act="pasangApp"><i class="ti ti-device-mobile-down me-2"></i>Pasang Aplikasi di HP</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item text-danger" href="javascript:void(0)" data-act="keluar"><i class="ti ti-logout me-2"></i>Keluar</a></li>
+          </ul>
+        </div>
+      </header>
+
+      <main class="content" id="content">
+
+        <!-- ===== DASHBOARD ===== -->
+        <section class="view" id="v-dashboard">
+          <div class="toolbar justify-content-end" id="dashFilter">
+            <select class="form-select" id="fTA" aria-label="Tahun ajaran"></select>
+            <select class="form-select" id="fSem" aria-label="Semester"><option value="">Semua Semester</option><option>Ganjil</option><option>Genap</option></select>
+            <select class="form-select only-staff" id="fGugus" aria-label="Gugus"></select>
+            <select class="form-select only-staff" id="fSekolah" aria-label="Sekolah"></select>
+          </div>
+          <div class="hero" id="heroBox">
+            <div class="min-w-0">
+              <div class="salam" id="heroSalam">Selamat Pagi, 👋</div>
+              <div class="nama truncate" id="heroNama">-</div>
+              <div class="text-muted" id="heroSub">Pantau mutu pembelajaran SD binaan Anda hari ini.</div>
+            </div>
+            <svg class="ilus" viewBox="0 0 220 130" aria-hidden="true">
+              <rect x="0" y="0" width="220" height="130" rx="14" fill="#fff" opacity=".55"/>
+              <rect x="20" y="80" width="70" height="12" rx="3" fill="#1E5EFF"/><rect x="24" y="68" width="62" height="12" rx="3" fill="#F59E0B"/><rect x="18" y="56" width="74" height="12" rx="3" fill="#16A34A"/><rect x="26" y="44" width="58" height="12" rx="3" fill="#7C3AED"/>
+              <rect x="100" y="22" width="64" height="86" rx="6" fill="#fff" stroke="#1746C9" stroke-width="3" transform="rotate(8 132 65)"/>
+              <rect x="120" y="16" width="26" height="10" rx="3" fill="#1746C9" transform="rotate(8 132 65)"/>
+              <g transform="rotate(8 132 65)" stroke="#9DB7F5" stroke-width="3"><path d="M112 44h40M112 56h40M112 68h28"/></g>
+              <g transform="rotate(8 132 65)"><path d="M114 84l6 6 12-14" stroke="#16A34A" stroke-width="4" fill="none" stroke-linecap="round"/></g>
+              <rect x="176" y="88" width="20" height="22" rx="4" fill="#fff" stroke="#CBD5E1"/><path d="M196 94c8 0 8 10 0 10" stroke="#CBD5E1" fill="none" stroke-width="2"/>
+              <circle cx="190" cy="50" r="16" fill="#16A34A" opacity=".85"/><rect x="186" y="62" width="8" height="26" fill="#B45309"/>
+            </svg>
+          </div>
+          <div class="stat-row" id="statRow"></div>
+
+          <div class="row g-3">
+            <div class="col-xl-8">
+              <div class="card-sv h-100">
+                <div class="card-hd"><h3 id="ttlTerbaru">Supervisi Terbaru</h3><a href="javascript:void(0)" class="link-more" data-nav="laporan">Lihat Semua</a></div>
+                <div class="card-bd"><div class="tbl-wrap"><table class="tbl cardify" id="tblTerbaru"></table></div></div>
+              </div>
+            </div>
+            <div class="col-xl-4">
+              <div class="card-sv h-100">
+                <div class="card-hd"><h3>Papan Pengingat</h3><a href="javascript:void(0)" class="link-more" data-nav="jadwal">Lihat Semua</a></div>
+                <div class="card-bd" id="remList"></div>
+              </div>
+            </div>
+
+            <div class="col-md-6 col-xl-4">
+              <div class="card-sv h-100">
+                <div class="card-hd"><h3>Kalender Kunjungan</h3><span class="link-more" id="miniCalLbl"></span></div>
+                <div class="card-bd"><div class="mini-cal" id="miniCal"></div></div>
+              </div>
+            </div>
+            <div class="col-md-6 col-xl-4">
+              <div class="card-sv h-100">
+                <div class="card-hd"><h3>Akses Cepat</h3></div>
+                <div class="card-bd"><div class="quick" id="quickGrid"></div></div>
+              </div>
+            </div>
+            <div class="col-md-12 col-xl-4">
+              <div class="card-sv h-100">
+                <div class="card-hd"><h3>Sebaran Predikat</h3></div>
+                <div class="card-bd d-flex align-items-center gap-3">
+                  <div class="chart-box sm" style="flex:0 0 46%;min-width:0"><canvas id="chPredikat" aria-label="Grafik donut sebaran predikat"></canvas></div>
+                  <div class="flex-grow-1 fs-sm min-w-0" id="lgPredikat"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-xl-6">
+              <div class="card-sv h-100">
+                <div class="card-hd"><h3 id="ttlBar">Rata-rata Nilai per SD</h3><span class="fs-xs text-muted" id="subBar"></span></div>
+                <div class="card-bd"><div class="chart-box"><canvas id="chSekolah" aria-label="Grafik batang rata-rata nilai"></canvas></div></div>
+              </div>
+            </div>
+            <div class="col-xl-6">
+              <div class="card-sv h-100">
+                <div class="card-hd"><h3>5 Indikator Terlemah</h3><span class="fs-xs text-muted">Rata-rata skor 1–4</span></div>
+                <div class="card-bd" id="weakList"></div>
+              </div>
+            </div>
+            <div class="col-lg-5">
+              <div class="card-sv h-100">
+                <div class="card-hd"><h3>Perbandingan Tiga Tahap</h3><span class="fs-xs text-muted">Pra · Observasi · Pasca</span></div>
+                <div class="card-bd"><div class="chart-box"><canvas id="chTahap" aria-label="Grafik radar tiga tahap"></canvas></div></div>
+              </div>
+            </div>
+            <div class="col-lg-7">
+              <div class="card-sv h-100 insight">
+                <div class="card-hd"><h3><i class="ti ti-sparkles tx-biru me-1"></i>Insight Otomatis</h3><span class="fs-xs text-muted">Analisis data terfilter</span></div>
+                <div class="card-bd" id="insightBox"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== SEKOLAH BINAAN ===== -->
+        <section class="view" id="v-sekolah">
+          <div class="page-head">
+            <div><h2>Sekolah Binaan</h2><p>Master data SD beserta kepala sekolah dan gugus.</p></div>
+            <div class="d-flex gap-2 flex-wrap can-edit-master">
+              <button class="btn btn-light-soft" data-act="imporSekolah"><i class="ti ti-file-import"></i> Impor Excel</button>
+              <button class="btn btn-primary" data-act="tambahSekolah"><i class="ti ti-plus"></i> Tambah Sekolah</button>
+            </div>
+          </div>
+          <div class="card-sv"><div class="card-bd pt-3">
+            <div class="toolbar">
+              <input class="form-control grow" id="qSekolah" placeholder="Cari nama sekolah, NPSN, atau kepala sekolah…" aria-label="Cari sekolah">
+              <select class="form-select" id="fSekGugus" aria-label="Filter gugus"></select>
+            </div>
+            <div class="tbl-wrap"><table class="tbl cardify" id="tblSekolah"></table></div>
+            <div class="pager" id="pgSekolah"></div>
+          </div></div>
+        </section>
+
+        <!-- ===== DATA GURU ===== -->
+        <section class="view" id="v-guru">
+          <div class="page-head">
+            <div><h2>Data Guru</h2><p>Guru kelas dan guru mata pelajaran di SD binaan.</p></div>
+            <div class="d-flex gap-2 flex-wrap can-edit-master">
+              <button class="btn btn-light-soft only-admin" data-act="akunMassal"><i class="ti ti-users-plus"></i> Buat Akun Massal</button>
+              <button class="btn btn-light-soft" data-act="imporGuru"><i class="ti ti-file-import"></i> Impor Excel</button>
+              <button class="btn btn-primary" data-act="tambahGuru"><i class="ti ti-plus"></i> Tambah Guru</button>
+            </div>
+          </div>
+          <div class="card-sv"><div class="card-bd pt-3">
+            <div class="toolbar">
+              <input class="form-control grow" id="qGuru" placeholder="Cari nama guru, NIP, atau kelas…" aria-label="Cari guru">
+              <select class="form-select only-staff" id="fGuruSekolah" aria-label="Filter sekolah"></select>
+              <select class="form-select" id="fGuruPred" aria-label="Filter predikat"><option value="">Semua Predikat</option><option>Amat Baik</option><option>Baik</option><option>Cukup</option><option>Perlu Pembinaan Intensif</option><option value="-">Belum disupervisi</option></select>
+            </div>
+            <div class="tbl-wrap"><table class="tbl cardify" id="tblGuru"></table></div>
+            <div class="pager" id="pgGuru"></div>
+          </div></div>
+        </section>
+
+        <!-- ===== JADWAL SUPERVISI ===== -->
+        <section class="view" id="v-jadwal">
+          <div class="page-head">
+            <div><h2 id="ttlJadwal">Jadwal Supervisi</h2><p>Agenda pra-observasi, observasi kelas, dan pasca-observasi.</p></div>
+            <div class="d-flex gap-2 flex-wrap align-items-center">
+              <div class="seg" role="tablist"><button class="on" data-jv="kal"><i class="ti ti-calendar"></i> Kalender</button><button data-jv="daftar"><i class="ti ti-list"></i> Daftar</button></div>
+              <button class="btn btn-primary can-jadwal" data-act="tambahJadwal"><i class="ti ti-plus"></i> Jadwalkan</button>
+            </div>
+          </div>
+          <div class="card-sv mb-3"><div class="card-bd py-3 d-flex flex-wrap gap-3 align-items-center justify-content-between">
+            <div class="d-flex gap-2 align-items-center">
+              <div class="d-flex align-items-center border rounded-3" style="border-color:var(--sv-border)!important">
+                <button class="btn btn-icon btn-sm" data-act="calPrev" aria-label="Bulan sebelumnya"><i class="ti ti-chevron-left"></i></button>
+                <span class="font-head fw-600 px-2 text-center" id="calLbl" style="min-width:150px">-</span>
+                <button class="btn btn-icon btn-sm" data-act="calNext" aria-label="Bulan berikutnya"><i class="ti ti-chevron-right"></i></button>
+              </div>
+              <button class="btn btn-sm btn-light-soft" data-act="calToday">Hari Ini</button>
+            </div>
+            <div class="legend" id="calLegend"></div>
+          </div></div>
+          <div id="jvKal"><div class="cal" id="calGrid"></div></div>
+          <div id="jvDaftar" class="d-none">
+            <div class="card-sv"><div class="card-bd pt-3">
+              <div class="toolbar">
+                <input class="form-control grow" id="qJadwal" placeholder="Cari guru, sekolah, mapel…" aria-label="Cari jadwal">
+                <select class="form-select" id="fJadStatus" aria-label="Filter status"></select>
+              </div>
+              <div class="tbl-wrap"><table class="tbl cardify" id="tblJadwal"></table></div>
+              <div class="pager" id="pgJadwal"></div>
+            </div></div>
+          </div>
+        </section>
+
+        <!-- ===== PRA-OBSERVASI ===== -->
+        <section class="view" id="v-pra">
+          <div class="page-head"><div><h2 id="ttlPra">Pra-Observasi & Telaah Perangkat</h2><p id="subPra">Telaah Modul Ajar/RPP, ATP, KKTP, dan LKPD (PRA-01 s.d. PRA-06).</p></div></div>
+          <div class="row g-3">
+            <div class="col-lg-4 col-xl-3"><div class="card-sv"><div class="card-hd"><h3>Antrean</h3><span class="fs-xs text-muted" id="praCount"></span></div><div class="card-bd pick-list" id="praPick"></div></div></div>
+            <div class="col-lg-8 col-xl-9" id="praWork"></div>
+          </div>
+        </section>
+
+        <!-- ===== OBSERVASI KELAS ===== -->
+        <section class="view" id="v-observasi">
+          <div id="obsPickWrap">
+            <div class="page-head"><div><h2>Observasi Kelas</h2><p>Pilih supervisi yang siap diobservasi. Penilaian tersimpan otomatis di perangkat walau sinyal lemah.</p></div></div>
+            <div class="card-sv"><div class="card-bd pt-3" id="obsPick"></div></div>
+          </div>
+          <div id="obsWork" class="d-none"></div>
+        </section>
+
+        <!-- ===== PASCA-OBSERVASI & RTL ===== -->
+        <section class="view" id="v-pasca">
+          <div class="page-head"><div><h2>Pasca-Observasi & RTL</h2><p>Refleksi & coaching (PAS-01 s.d. PAS-04), temuan, dan Rencana Tindak Lanjut.</p></div></div>
+          <div class="row g-3">
+            <div class="col-lg-4 col-xl-3"><div class="card-sv"><div class="card-hd"><h3>Antrean</h3><span class="fs-xs text-muted" id="pasCount"></span></div><div class="card-bd pick-list" id="pasPick"></div></div></div>
+            <div class="col-lg-8 col-xl-9" id="pasWork"></div>
+          </div>
+        </section>
+
+        <!-- ===== PEMANTAUAN RTL ===== -->
+        <section class="view" id="v-rtl">
+          <div class="page-head"><div><h2 id="ttlRtl">Pemantauan RTL</h2><p>Progres Rencana Tindak Lanjut hingga diverifikasi (PAS-05).</p></div>
+            <div class="d-flex gap-2 align-items-center"><span class="pill p-biru no-dot" id="rtlPersen">-</span></div></div>
+          <div class="toolbar">
+            <input class="form-control grow" id="qRtl" placeholder="Cari guru atau sekolah…" aria-label="Cari RTL">
+            <select class="form-select only-staff" id="fRtlSekolah" aria-label="Filter sekolah"></select>
+            <div class="form-check form-switch ms-1"><input class="form-check-input" type="checkbox" id="fRtlTelat"><label class="form-check-label fs-sm" for="fRtlTelat">Hanya lewat tenggat</label></div>
+          </div>
+          <div class="kanban" id="rtlBoard"></div>
+        </section>
+
+        <!-- ===== PUSAT LAPORAN ===== -->
+        <section class="view" id="v-laporan">
+          <div class="page-head"><div><h2>Pusat Laporan</h2><p>Rekap, ekspor Excel/PDF, grafik analitik, dan arsip berita acara.</p></div></div>
+          <div class="nav-tabs-sv" id="lapTabs">
+            <button class="on" data-lt="data"><i class="ti ti-table me-1"></i>Tabel Data</button>
+            <button data-lt="grafik"><i class="ti ti-chart-dots me-1"></i>Laporan Grafik</button>
+            <button data-lt="arsip"><i class="ti ti-archive me-1"></i>Arsip Berita Acara</button>
+          </div>
+          <div id="lt-data">
+            <div class="card-sv mb-3"><div class="card-bd pt-3">
+              <div class="toolbar">
+                <input class="form-control grow" id="qLap" placeholder="Cari guru, sekolah, mapel…" aria-label="Cari laporan">
+                <select class="form-select" id="fLapTA" aria-label="Tahun ajaran"></select>
+                <select class="form-select" id="fLapSem" aria-label="Semester"><option value="">Semua Semester</option><option>Ganjil</option><option>Genap</option></select>
+                <select class="form-select only-staff" id="fLapGugus" aria-label="Gugus"></select>
+                <select class="form-select only-staff" id="fLapSekolah" aria-label="Sekolah"></select>
+                <select class="form-select" id="fLapPred" aria-label="Predikat"><option value="">Semua Predikat</option><option>Amat Baik</option><option>Baik</option><option>Cukup</option><option>Perlu Pembinaan Intensif</option></select>
+                <select class="form-select" id="fLapRtl" aria-label="Status RTL"><option value="">Semua Status RTL</option><option>Belum Mulai</option><option>Berjalan</option><option>Menunggu Verifikasi</option><option>Selesai</option></select>
+              </div>
+              <div class="d-flex flex-wrap gap-2 mb-3" id="lapExport"></div>
+              <div class="tbl-wrap"><table class="tbl cardify" id="tblLap"></table></div>
+              <div class="pager" id="pgLap"></div>
+            </div></div>
+          </div>
+          <div id="lt-grafik" class="d-none">
+            <div class="row g-3">
+              <div class="col-xl-6"><div class="card-sv h-100"><div class="card-hd"><h3>Tren Nilai Antar-Semester</h3></div><div class="card-bd"><div class="chart-box"><canvas id="chTren"></canvas></div></div></div></div>
+              <div class="col-xl-6"><div class="card-sv h-100"><div class="card-hd"><h3>Sebaran Predikat per Gugus</h3></div><div class="card-bd"><div class="chart-box"><canvas id="chGugus"></canvas></div></div></div></div>
+              <div class="col-12"><div class="card-sv"><div class="card-hd"><h3>Heatmap Rata-rata Indikator × Sekolah</h3><span class="fs-xs text-muted">Skor 1 (merah) → 4 (hijau)</span></div><div class="card-bd"><div class="tbl-wrap" id="heatBox"></div></div></div></div>
+            </div>
+          </div>
+          <div id="lt-arsip" class="d-none">
+            <div class="card-sv"><div class="card-bd pt-3">
+              <div class="toolbar"><input class="form-control grow" id="qArsip" placeholder="Cari berita acara…" aria-label="Cari arsip"></div>
+              <div class="tbl-wrap"><table class="tbl cardify" id="tblArsip"></table></div>
+              <div class="pager" id="pgArsip"></div>
+            </div></div>
+          </div>
+        </section>
+
+        <!-- ===== PENGGUNA ===== -->
+        <section class="view" id="v-pengguna">
+          <div class="page-head"><div><h2>Pengguna & Peran</h2><p>Kelola akun Admin, Pengawas, Kepala Sekolah, dan Guru.</p></div>
+            <div class="d-flex gap-2 flex-wrap">
+              <button class="btn btn-light-soft" data-act="akunMassal"><i class="ti ti-users-plus"></i> Akun Massal</button>
+              <button class="btn btn-primary" data-act="tambahPengguna"><i class="ti ti-user-plus"></i> Tambah Pengguna</button>
+            </div></div>
+          <div class="card-sv"><div class="card-bd pt-3">
+            <div class="toolbar">
+              <input class="form-control grow" id="qUser" placeholder="Cari username atau nama…" aria-label="Cari pengguna">
+              <select class="form-select" id="fUserPeran" aria-label="Filter peran"><option value="">Semua Peran</option><option value="admin">Admin Kecamatan</option><option value="pengawas">Pengawas</option><option value="kepsek">Kepala Sekolah</option><option value="guru">Guru</option></select>
+            </div>
+            <div class="tbl-wrap"><table class="tbl cardify" id="tblUser"></table></div>
+            <div class="pager" id="pgUser"></div>
+          </div></div>
+        </section>
+
+        <!-- ===== PENGATURAN ===== -->
+        <section class="view" id="v-pengaturan">
+          <div class="page-head"><div><h2>Pengaturan</h2><p>Tahun ajaran aktif, bobot nilai, kop surat, migrasi data, dan pemeliharaan.</p></div></div>
+          <div class="row g-3">
+            <div class="col-xl-7">
+              <form class="card-sv" id="frmSet" novalidate>
+                <div class="card-hd"><h3>Identitas & Periode</h3></div>
+                <div class="card-bd">
+                  <div class="row g-3">
+                    <div class="col-md-6"><label class="form-label" for="s_tahun_ajaran_aktif">Tahun Ajaran Aktif</label><input class="form-control" id="s_tahun_ajaran_aktif" pattern="\d{4}/\d{4}" placeholder="2026/2027" required></div>
+                    <div class="col-md-6"><label class="form-label" for="s_semester_aktif">Semester Aktif</label><select class="form-select" id="s_semester_aktif"><option>Ganjil</option><option>Genap</option></select></div>
+                    <div class="col-4"><label class="form-label" for="s_bobot_pra">Bobot Pra (%)</label><input class="form-control" type="number" min="0" max="100" id="s_bobot_pra"></div>
+                    <div class="col-4"><label class="form-label" for="s_bobot_obs">Bobot Observasi (%)</label><input class="form-control" type="number" min="0" max="100" id="s_bobot_obs"></div>
+                    <div class="col-4"><label class="form-label" for="s_bobot_pasca">Bobot Pasca (%)</label><input class="form-control" type="number" min="0" max="100" id="s_bobot_pasca"></div>
+                    <div class="col-12"><label class="form-label" for="s_kop_baris_1">Kop Baris 1</label><input class="form-control" id="s_kop_baris_1"></div>
+                    <div class="col-12"><label class="form-label" for="s_kop_baris_2">Kop Baris 2</label><input class="form-control" id="s_kop_baris_2"></div>
+                    <div class="col-12"><label class="form-label" for="s_kop_baris_3">Kop Baris 3</label><input class="form-control" id="s_kop_baris_3"></div>
+                    <div class="col-12"><label class="form-label" for="s_kop_alamat">Alamat Kop</label><input class="form-control" id="s_kop_alamat"></div>
+                    <div class="col-md-6"><label class="form-label" for="s_kota_ttd">Tempat Tanda Tangan</label><input class="form-control" id="s_kota_ttd"></div>
+                    <div class="col-md-6"><label class="form-label" for="s_target_rtl_persen">Target RTL Selesai (%)</label><input class="form-control" type="number" min="0" max="100" id="s_target_rtl_persen"></div>
+                    <div class="col-md-6"><label class="form-label" for="s_nama_koordinator">Nama Koordinator Wilayah</label><input class="form-control" id="s_nama_koordinator"></div>
+                    <div class="col-md-6"><label class="form-label" for="s_nip_koordinator">NIP Koordinator</label><input class="form-control" id="s_nip_koordinator"></div>
+                    <div class="col-md-6"><label class="form-label" for="s_email_aktif">Notifikasi Email</label><select class="form-select" id="s_email_aktif"><option value="ya">Aktif</option><option value="tidak">Nonaktif</option></select></div>
+                    <div class="col-md-6"><label class="form-label" for="s_hari_pengingat">Pengingat (hari sebelum)</label><input class="form-control" type="number" min="1" max="14" id="s_hari_pengingat"></div>
+                  </div>
+                </div>
+                <div class="card-bd pt-0 d-flex justify-content-end"><button class="btn btn-primary" type="submit"><i class="ti ti-device-floppy"></i> Simpan Pengaturan</button></div>
+              </form>
+            </div>
+            <div class="col-xl-5">
+              <div class="card-sv mb-3">
+                <div class="card-hd"><h3><i class="ti ti-database-import me-1 tx-biru"></i>Migrasi & Delta-Sync Data</h3></div>
+                <div class="card-bd">
+                  <p class="fs-sm text-muted">Salin data dari spreadsheet versi lama (hanya dibaca, tidak diubah). Upsert idempoten berbasis nama kolom: aman dijalankan ulang sebelum cutover.</p>
+                  <label class="form-label" for="migSumber">ID / URL Spreadsheet Lama</label>
+                  <input class="form-control mb-2" id="migSumber" placeholder="ID atau URL spreadsheet lama">
+                  <div class="d-flex gap-2 flex-wrap"><button class="btn btn-light-soft" data-act="migPindai"><i class="ti ti-scan"></i> Pindai (Dry-run)</button><button class="btn btn-primary" data-act="migJalan"><i class="ti ti-player-play"></i> Jalankan Migrasi</button></div>
+                  <div id="migHasil" class="mt-3"></div>
+                </div>
+              </div>
+              <div class="card-sv">
+                <div class="card-hd"><h3><i class="ti ti-tool me-1 tx-biru"></i>Pemeliharaan</h3></div>
+                <div class="card-bd d-grid gap-2">
+                  <button class="btn btn-light-soft justify-content-start" data-act="migSkema"><i class="ti ti-columns"></i> Perbarui Skema Sheet (tambah kolom/sheet baru)</button>
+                  <button class="btn btn-light-soft justify-content-start" data-act="bersihCache"><i class="ti ti-eraser"></i> Bersihkan Cache Server</button>
+                  <button class="btn btn-light-soft justify-content-start" data-act="lihatLog"><i class="ti ti-history"></i> Log Aktivitas</button>
+                  <div class="fs-xs text-muted mt-1" id="infoStorage"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== NOTIFIKASI WA & CRM (admin) ===== -->
+        <section class="view" id="v-crm"><div id="crmBox"></div></section>
+
+        <!-- ===== DETAIL SUPERVISI ===== -->
+        <section class="view" id="v-detail"><div id="detailBox"></div></section>
+
+        <!-- ===== PROFIL ===== -->
+        <section class="view" id="v-profil">
+          <div class="page-head"><div><h2>Profil & Keamanan</h2><p>Informasi akun dan penggantian kata sandi.</p></div></div>
+          <div class="row g-3">
+            <div class="col-lg-6"><div class="card-sv mb-3"><div class="card-bd pt-4" id="profilBox"></div></div>
+              <form class="card-sv mb-3" id="frmProfil" novalidate>
+                <div class="card-hd"><h3><i class="ti ti-bell-ringing tx-biru me-1"></i>Kontak Notifikasi</h3></div>
+                <div class="card-bd">
+                  <p class="fs-sm text-muted">Jadwal, pengingat, hasil supervisi, dan status RTL dikirim ke nomor WhatsApp/email ini.</p>
+                  <div class="row g-2">
+                    <div class="col-md-6"><label class="form-label" for="pfWa">No. WhatsApp</label><input class="form-control" id="pfWa" inputmode="tel" placeholder="08xxxxxxxxxx" autocomplete="tel"><div class="invalid-feedback">Format 08xxxxxxxxxx.</div></div>
+                    <div class="col-md-6"><label class="form-label" for="pfEmail">Email</label><input class="form-control" type="email" id="pfEmail" autocomplete="email"></div>
+                  </div>
+                  <button class="btn btn-primary mt-3" type="submit"><i class="ti ti-device-floppy"></i> Simpan Kontak</button>
+                </div>
+              </form>
+              <div class="card-sv">
+                <div class="card-hd"><h3><i class="ti ti-devices tx-biru me-1"></i>Perangkat & Aplikasi</h3></div>
+                <div class="card-bd d-grid gap-2">
+                  <button class="btn btn-success pwa-pasang d-none" data-act="pasangApp"><i class="ti ti-device-mobile-down"></i> Pasang Aplikasi di HP / Laptop</button>
+                  <div class="alert alert-success py-2 fs-sm mb-0 pwa-terpasang d-none"><i class="ti ti-circle-check"></i> Aplikasi berjalan sebagai aplikasi terpasang.</div>
+                  <button class="btn btn-light-soft" data-act="keluarSemua"><i class="ti ti-devices-off"></i> Keluar dari Semua Perangkat Lain</button>
+                  <div class="fs-xs text-muted" id="infoPerangkat"></div>
+                </div>
+              </div>
+            </div>
+            <div class="col-lg-6">
+              <form class="card-sv" id="frmSandi" novalidate>
+                <div class="card-hd"><h3>Ganti Kata Sandi</h3></div>
+                <div class="card-bd">
+                  <div class="mb-3"><label class="form-label" for="pwLama">Sandi Lama</label><input class="form-control" type="password" id="pwLama" autocomplete="current-password" required></div>
+                  <div class="mb-3"><label class="form-label" for="pwBaru">Sandi Baru</label><input class="form-control" type="password" id="pwBaru" autocomplete="new-password" minlength="6" required><div class="form-text">Minimal 6 karakter.</div></div>
+                  <div class="mb-3"><label class="form-label" for="pwUlang">Ulangi Sandi Baru</label><input class="form-control" type="password" id="pwUlang" autocomplete="new-password" required></div>
+                  <button class="btn btn-primary" type="submit"><i class="ti ti-key"></i> Simpan Sandi</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer"><span>© <span class="thn"></span> SI-SUPERVISI SD Sepatan Timur · v<span class="app-ver">2.0.0</span></span><span>Pengawas SD Kec. Sepatan Timur</span></footer>
+    </div>
+
+    <nav class="bottom-nav" id="bottomNav" aria-label="Navigasi bawah"></nav>
+  </div>
+
+  <!-- ================= MODAL GENERIK ================= -->
+  <div class="modal fade" id="mdl" tabindex="-1" aria-labelledby="mdlTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable sheet" id="mdlDialog">
+      <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title" id="mdlTitle">-</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
+        <div class="modal-body" id="mdlBody"></div>
+        <div class="modal-footer" id="mdlFoot"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL KONFIRMASI ================= -->
+  <div class="modal fade" id="mdlKonf" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content">
+        <div class="modal-body text-center pt-4">
+          <div class="ic-merah mx-auto mb-3 d-grid" style="width:56px;height:56px;border-radius:16px;place-items:center;font-size:28px" id="konfIc"><i class="ti ti-alert-triangle"></i></div>
+          <h5 class="font-head" id="konfJudul">Konfirmasi</h5>
+          <p class="text-muted fs-sm mb-0" id="konfIsi"></p>
+        </div>
+        <div class="modal-footer border-0 justify-content-center pb-4">
+          <button class="btn btn-light-soft" data-bs-dismiss="modal">Batal</button>
+          <button class="btn btn-primary" id="konfOk">Ya, Lanjutkan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL PRATINJAU BERKAS ================= -->
+  <div class="modal fade" id="mdlPreview" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title truncate" id="pvTitle">Pratinjau</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
+        <div class="modal-body" id="pvBody"></div>
+        <div class="modal-footer">
+          <span class="me-auto fs-xs text-muted" id="pvInfo"></span>
+          <button class="btn btn-primary" id="pvDownload"><i class="ti ti-download"></i> Unduh</button>
+          <button class="btn btn-light-soft" data-bs-dismiss="modal">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+  <input type="file" id="filePicker" class="d-none">
+
+  <script src="./vendor/bootstrap.bundle.min.js?v=2.0.0"></script>
+  <script src="./vendor/chart.umd.js?v=2.0.0"></script>
+  <script src="./js/config.js?v=2.0.0"></script>
+  <script src="./js/app.js?v=2.0.0"></script>
+</body>
+</html>
